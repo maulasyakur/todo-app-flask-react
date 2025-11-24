@@ -15,7 +15,7 @@ export default function TodoList() {
         {error && (
           <p className="text-center text-red text-sm">Error loading todos</p>
         )}
-        {isLoading && <Spinner />}
+        {isLoading && <Spinner className="mx-auto" />}
         {todos && todos.length ? (
           todos.map((item) => {
             return (
