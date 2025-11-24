@@ -1,19 +1,23 @@
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
-import TodoItem, { type TodoItemProps } from "./TodoItem";
+import TodoItem from "./TodoItem";
+import { useTodos } from "@/lib/use-todos";
+import { Spinner } from "./ui/spinner";
 
-interface TodoListProps {
-  todoItems?: TodoItemProps[];
-}
+export default function TodoList() {
+  const { data: todos, isLoading, error } = useTodos();
 
-export default function TodoList({ todoItems }: TodoListProps) {
   return (
-    <Card className="max-w-sm w-full flex-1">
+    <Card>
       <CardHeader>
-        <CardTitle className="text-center">Don't procastinate pls...</CardTitle>
+        <CardTitle className="text-center">Do these ASAP</CardTitle>
       </CardHeader>
       <CardContent className="space-y-2">
-        {todoItems ? (
-          todoItems.map((item) => {
+        {error && (
+          <p className="text-center text-red text-sm">Error loading todos</p>
+        )}
+        {isLoading && <Spinner />}
+        {todos && todos.length ? (
+          todos.map((item) => {
             return (
               <TodoItem
                 key={item.id}
@@ -27,7 +31,7 @@ export default function TodoList({ todoItems }: TodoListProps) {
             );
           })
         ) : (
-          <p className="text-center text-sm">There is no todo items yet...</p>
+          <p className="text-center text-sm">You can calm down for now...</p>
         )}
       </CardContent>
     </Card>

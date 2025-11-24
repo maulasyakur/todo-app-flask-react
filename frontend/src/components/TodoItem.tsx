@@ -9,15 +9,10 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "./ui/dialog";
-
-export interface TodoItemProps {
-  id: number;
-  title: string;
-  description: string;
-  completed: boolean;
-  created_at: Date;
-  updated_at: Date;
-}
+import type { Todo } from "@/lib/todo-api";
+import { useDeleteTodo, useUpdateTodo } from "@/lib/use-todos";
+import { Spinner } from "./ui/spinner";
+import { toast } from "sonner";
 
 const date_options: Intl.DateTimeFormatOptions = {
   year: "numeric",
@@ -27,30 +22,109 @@ const date_options: Intl.DateTimeFormatOptions = {
   minute: "2-digit",
 };
 
+const deleteExpressions = [
+  "Get that shi outta my face!",
+  "We done here, let's bounce!",
+  "Get yo ass out NOW!",
+  "Let's bounce!",
+];
+
+const updateExpressionCompleted = [
+  "You did that shi g",
+  "My man you did good",
+  "You killed it bruh",
+  "Let my man COOK!",
+  "You absolutely COOKED brotha!",
+];
+
+const updateExpressionCanceled = [
+  "Ni**a What?",
+  "Ayo more work?",
+  "I ain't doing this nu-uh",
+  "Never let my man cook ever",
+];
+
 export default function TodoItem({
+  id,
   title,
   description,
   completed,
   created_at,
   updated_at,
-}: TodoItemProps) {
+}: Todo) {
+  const deleteTodo = useDeleteTodo();
+  const updateTodo = useUpdateTodo();
+
+  async function handleDelete() {
+    try {
+      await deleteTodo.mutateAsync(id);
+      toast.success(deleteExpressions[Math.floor(Math.random() * 4)]);
+    } catch (error) {
+      console.error("Failed to delete todo:", error);
+      toast.error("Sorry bruh can't delete yo task rn. Try again.");
+    }
+  }
+
+  async function handleUpdate() {
+    try {
+      await updateTodo.mutateAsync({
+        id,
+        updates: { completed: !completed },
+      });
+
+      if (!completed) {
+        toast.success(updateExpressionCompleted[Math.floor(Math.random() * 5)]);
+      } else {
+        toast.success(updateExpressionCanceled[Math.floor(Math.random() * 4)]);
+      }
+    } catch (error) {
+      console.error("Failed to update todo:", error);
+      toast.error("Sorry bruh can't update yo task rn. Try Again");
+    }
+  }
+
   return (
     <Dialog>
       <Item variant="outline">
         <ItemContent>
           <DialogTrigger className="text-start">
-            <ItemTitle>{title}</ItemTitle>
+            <ItemTitle
+              className={completed ? "line-through text-muted-foreground" : ""}
+            >
+              {title}
+            </ItemTitle>
           </DialogTrigger>
         </ItemContent>
         <ItemActions>
-          <Button size="sm">
-            <Check />
+          <Button
+            size="sm"
+            onClick={handleUpdate}
+            disabled={updateTodo.isPending}
+            variant={completed ? "outline" : "default"}
+          >
+            {updateTodo.isPending ? (
+              <Spinner />
+            ) : completed ? (
+              <>
+                <Undo className="w-4 h-4" />
+              </>
+            ) : (
+              <>
+                <Check className="w-4 h-4" />
+              </>
+            )}
           </Button>
-          <Button variant="destructive" size="sm">
-            <Trash />
+          <Button
+            variant="destructive"
+            size="sm"
+            onClick={handleDelete}
+            disabled={deleteTodo.isPending}
+          >
+            {deleteTodo.isPending ? <Spinner /> : <Trash />}
           </Button>
         </ItemActions>
       </Item>
+
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="text-xl font-semibold">{title}</DialogTitle>
@@ -89,12 +163,16 @@ export default function TodoItem({
             <div className="flex items-center gap-2">
               <Calendar className="w-4 h-4 text-muted-foreground" />
               <span className="text-muted-foreground">Created:</span>
-              <span>{created_at.toLocaleString("en-TR", date_options)}</span>
+              <span>
+                {new Date(created_at).toLocaleString("en-TR", date_options)}
+              </span>
             </div>
             <div className="flex items-center gap-2">
               <RefreshCw className="w-4 h-4 text-muted-foreground" />
               <span className="text-muted-foreground">Updated:</span>
-              <span>{updated_at.toLocaleString("en-TR", date_options)}</span>
+              <span>
+                {new Date(updated_at).toLocaleString("en-TR", date_options)}
+              </span>
             </div>
           </div>
 
@@ -103,21 +181,25 @@ export default function TodoItem({
             <Button
               variant="destructive"
               className="flex-1 gap-2"
-              onClick={() => {
-                /* Add delete handler */
-              }}
+              onClick={handleDelete}
+              disabled={deleteTodo.isPending}
             >
-              <Trash className="w-4 h-4" />
-              Delete
+              {deleteTodo.isPending ? (
+                <Spinner />
+              ) : (
+                <Trash className="w-4 h-4" />
+              )}
+              {deleteTodo.isPending ? "Deleting..." : "Delete"}
             </Button>
             <Button
               className="flex-1 gap-2"
-              onClick={() => {
-                /* Add complete handler */
-              }}
+              onClick={handleUpdate}
+              disabled={updateTodo.isPending}
               variant={completed ? "outline" : "default"}
             >
-              {completed ? (
+              {updateTodo.isPending ? (
+                <Spinner />
+              ) : completed ? (
                 <>
                   <Undo className="w-4 h-4" />
                   Mark Incomplete
